@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ task.title }} - Team Productivity Suite{% endblock %}
+
+{% block extra_css %}
+<style>
+    .task-header {
+        background: white;
+        padding: 2rem;
+        border-radius: 1rem;
+        box-shadow: var(--card-shadow);
+        margin-bottom: 2rem;
+    }
+    .comment-bubble {
+        background: #f3f4f6;
+        padding: 1rem;
+        border-radius: 1rem;
+        border-top-left-radius: 0;
+        margin-bottom: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'project_list' %}" class="text-decoration-none">Projects</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'project_detail' task.project.pk %}" class="text-decoration-none">{{ task.project.name }}</a></li>
+    <li class="breadcrumb-item active">Task Details</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="task-header">
+            <div class="d-flex justify-content-between align-items-start mb-4">
+                <div>
+                    <h1 class="h2 fw-bold mb-2">{{ task.title }}</h1>
+                    <div class="d-flex gap-2">
+                        <span class="badge bg-{{ task.priority|lower }}">{{ task.get_priority_display }}</span>
+                        <span class="badge bg-info bg-opacity-10 text-info">{{ task.get_status_display }}</span>
+                    </div>
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown">
+                        <i class="bi bi-three-dots-vertical fs-4"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-menu-item p-2 text-decoration-none d-block text-dark" href="{% url 'task_update' task.pk %}"><i class="bi bi-pencil me-2"></i>Edit Task</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-menu-item p-2 text-decoration-none d-block text-danger" href="{% url 'task_delete' task.pk %}"><i class="bi bi-trash me-2"></i>Delete Task</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <h6 class="fw-bold text-uppercase small text-muted mb-3">Description</h6>
+            <p class="text-secondary mb-5">{{ task.description|default:"No description provided." }}</p>
+
+            <div class="row g-4 pt-4 border-top">
+                <div class="col-sm-4">
+                    <h6 class="fw-bold text-uppercase small text-muted mb-2">Assignee</h6>
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; font-size: 12px;">
+                            {{ task.assigned_to.username.0|upper|default:"?" }}
+                        </div>
+                        <span class="fw-medium">{{ task.assigned_to.username|default:"Unassigned" }}</span>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <h6 class="fw-bold text-uppercase small text-muted mb-2">Due Date</h6>
+                    <div class="d-flex align-items-center text-secondary">
+                        <i class="bi bi-calendar3 me-2"></i>
+                        <span class="fw-medium">{{ task.due_date }}</span>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <h6 class="fw-bold text-uppercase small text-muted mb-2">Estimation</h6>
+                    <div class="d-flex align-items-center text-secondary">
+                        <i class="bi bi-hourglass-split me-2"></i>
+                        <span class="fw-medium">{{ task.estimated_hours }} hours</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4">Comments</h5>
+                
+                <form method="post" class="mb-5">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        {{ comment_form.content|as_crispy_field }}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Post Comment</button>
+                </form>
+
+                <div class="comments-list">
+                    {% for comment in task.comments.all %}
+                    <div class="d-flex mb-4">
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; flex-shrink: 0;">
+                            {{ comment.user.username.0|upper }}
+                        </div>
+                        <div class="comment-bubble flex-grow-1">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-bold small">{{ comment.user.username }}</span>
+                                <span class="text-muted smallest">{{ comment.created_at|timesince }} ago</span>
+                            </div>
+                            <p class="mb-0 small text-secondary">{{ comment.content }}</p>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-chat-dots mb-2 fs-2 d-block"></i>
+                        <p class="small">No comments yet. Start the conversation!</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Subtasks -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold mb-0">Subtasks</h5>
+                    <span class="badge bg-light text-primary border">2/4</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for subtask in task.subtasks.all %}
+                    <div class="list-group-item px-0 border-0 py-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="subtask{{ subtask.id }}" {% if subtask.is_completed %}checked{% endif %}>
+                            <label class="form-check-label {% if subtask.is_completed %}text-decoration-line-through text-muted{% endif %}" for="subtask{{ subtask.id }}">
+                                {{ subtask.title }}
+                            </label>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small text-center py-3">No subtasks found.</p>
+                    {% endfor %}
+                </div>
+                <button class="btn btn-link text-primary text-decoration-none btn-sm p-0 mt-3">
+                    <i class="bi bi-plus-lg me-1"></i> Add Subtask
+                </button>
+            </div>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4">Activity Log</h5>
+                <div class="list-group list-group-flush small">
+                    <div class="list-group-item px-0 border-0 pb-3">
+                        <div class="d-flex">
+                            <div class="bg-success rounded-circle me-2 mt-1" style="width: 8px; height: 8px; flex-shrink: 0;"></div>
+                            <div>
+                                <p class="mb-0"><strong>{{ task.created_by.username }}</strong> created the task</p>
+                                <span class="text-muted smallest">{{ task.created_at|date:"M d, Y" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% if task.assigned_to %}
+                    <div class="list-group-item px-0 border-0 pb-3">
+                        <div class="d-flex">
+                            <div class="bg-primary rounded-circle me-2 mt-1" style="width: 8px; height: 8px; flex-shrink: 0;"></div>
+                            <div>
+                                <p class="mb-0">Assigned to <strong>{{ task.assigned_to.username }}</strong></p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

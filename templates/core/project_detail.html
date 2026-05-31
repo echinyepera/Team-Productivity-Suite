@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ project.name }} - Team Productivity Suite{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'project_list' %}">Projects</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ project.name }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ project.name }}</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'project_update' project.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+            <a href="{% url 'project_delete' project.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+        </div>
+        <a href="{% url 'task_create' project.pk %}" class="btn btn-sm btn-primary">Add Task</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5>Description</h5>
+                <p>{{ project.description }}</p>
+                <hr>
+                <div class="row">
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Status</small>
+                        <strong>{{ project.get_status_display }}</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Start Date</small>
+                        <strong>{{ project.start_date }}</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">End Date</small>
+                        <strong>{{ project.end_date }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Tasks</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Title</th>
+                            <th>Assignee</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in project.tasks.all %}
+                        <tr>
+                            <td><a href="{% url 'task_detail' task.pk %}">{{ task.title }}</a></td>
+                            <td>{{ task.assigned_to.username|default:"Unassigned" }}</td>
+                            <td><span class="badge bg-{{ task.priority|lower }}">{{ task.get_priority_display }}</span></td>
+                            <td><span class="badge bg-info text-dark">{{ task.get_status_display }}</span></td>
+                            <td>{{ task.due_date }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4">No tasks yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Team Members</h5>
+            </div>
+            <div class="card-body">
+                <form action="{% url 'add_project_member' project.pk %}" method="post" class="mb-3">
+                    {% csrf_token %}
+                    {{ member_form|crispy }}
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Add Member</button>
+                </form>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for member in project.projectmember_set.all %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    {{ member.user.username }}
+                    <small class="text-muted">{{ member.get_role_in_project_display }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

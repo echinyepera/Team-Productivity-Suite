@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Projects - Team Productivity Suite{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-5">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Projects</h1>
+        <p class="text-muted mb-0">Manage and track your team's initiatives.</p>
+    </div>
+    <a href="{% url 'project_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-2"></i> Create Project
+    </a>
+</div>
+
+<div class="row g-4">
+    {% for project in projects %}
+    <div class="col-md-6 col-xl-4">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h5 class="card-title fw-bold mb-0">{{ project.name }}</h5>
+                    <span class="badge bg-primary bg-opacity-10 text-primary">{{ project.get_status_display }}</span>
+                </div>
+                <p class="card-text text-muted small mb-4">{{ project.description|truncatechars:120 }}</p>
+                
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-1 small">
+                        <span class="text-muted">Progress</span>
+                        <span class="fw-semibold">65%</span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: 65%;"></div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                    <div class="avatar-group d-flex">
+                        {% for member in project.members.all|slice:":3" %}
+                        <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center border border-white" style="width: 32px; height: 32px; font-size: 12px; margin-left: -8px;">
+                            {{ member.username.0|upper }}
+                        </div>
+                        {% endfor %}
+                        {% if project.members.count > 3 %}
+                        <div class="bg-light text-muted rounded-circle d-flex align-items-center justify-content-center border border-white small" style="width: 32px; height: 32px; margin-left: -8px;">
+                            +{{ project.members.count|add:"-3" }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <a href="{% url 'project_detail' project.pk %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View Details</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <div class="bg-white p-5 rounded-4 shadow-sm">
+            <i class="bi bi-folder2-open display-1 text-muted mb-4"></i>
+            <h3>No projects yet</h3>
+            <p class="text-muted">Start by creating your first project to organize your team's work.</p>
+            <a href="{% url 'project_create' %}" class="btn btn-primary mt-3">Create Project</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
